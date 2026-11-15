@@ -3,18 +3,16 @@ const provider = new firebase.auth.GoogleAuthProvider();
 
 auth.languageCode = "es";
 
-
 export async function login() {
     try {
         const response = await auth.signInWithPopup(provider);
-        console.log(response);
-        return response.user
+        return response.user;
     } catch (error) {
-        throw new Error(error)
-        console.error(error)
+        console.error("Error al iniciar sesión", error);
+        throw error;
     }
 }
 
-export function logout(){
-    auth.signOut();
+export function logout() {
+    return auth.signOut();
 }

@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Cada usuario solo puede leer y escribir sus propios documentos.
+// El filtro por `userid` del cliente NO es seguridad: estas reglas sí lo son.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /todos/{todoId} {
+      allow read, delete: if isOwner(resource.data.userid);
+      allow create: if isOwner(request.resource.data.userid);
+      // No se permite transferir la tarea a otro usuario.
+      allow update: if isOwner(resource.data.userid)
+                    && request.resource.data.userid == resource.data.userid;
+    }
+
+    match /cards/{cardId} {
+      allow read, delete: if isOwner(resource.data.userid);
+      allow create: if isOwner(request.resource.data.userid);
+      allow update: if isOwner(resource.data.userid)
+                    && request.resource.data.userid == resource.data.userid;
+    }
+
+    // Todo lo demás queda cerrado por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

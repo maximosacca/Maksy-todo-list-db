@@ -1,113 +1,128 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Lista de tareas personal con autenticación de Google y guardado en la nube.">
+    <meta name="theme-color" content="#51807F">
     <title>To-Do List</title>
+    <link rel="icon" type="image/png" href="Assets/checked.png">
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
-    
-    <header id="auth-section" style="text-align: center; margin: 12px 0;">
-        <button id="button-login">Iniciar sesión con Google</button>
-        <button id="button-habitica" class="hidden">Habitica</button>
-        <button id="button-logout" class="hidden">Cerrar sesión</button>
-        <div id="user-info"></div>
+
+    <header id="auth-section">
+        <button type="button" id="button-login">Iniciar sesión con Google</button>
+        <button type="button" id="button-logout" class="hidden">Cerrar sesión</button>
+        <div id="user-info" class="hidden"></div>
     </header>
 
+    <noscript>
+        <p class="app-error">Esta aplicación necesita JavaScript para funcionar.</p>
+    </noscript>
+
     <main id="app-main" class="hidden">
+        <div id="app-error" class="app-error hidden" role="alert">
+            <span id="app-error-text"></span>
+            <button type="button" id="app-error-retry">Reintentar</button>
+        </div>
+
         <div class="main-card">
             <div class="card-header">
                 <div class="card-title">
                     <h1 id="card-title-text">To-Do List</h1>
-                    <button type="button" id="button-card-settings" class="icon-button" title="Configurar card" aria-label="Configurar card">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <button type="button" id="button-card-settings" class="icon-button" title="Configurar card"
+                        aria-label="Configurar card">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3" />
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                        </svg>
                     </button>
                 </div>
-                <div class="rpg-bar hidden" id="rpg-bar">
-                    <span class="rpg-level" id="rpg-level"></span>
-                    <div class="rpg-meter" title="Vida">
-                        <div class="rpg-meter-fill rpg-hp" id="rpg-hp-fill"></div>
-                        <span id="rpg-hp-text"></span>
-                    </div>
-                    <div class="rpg-meter" title="Experiencia">
-                        <div class="rpg-meter-fill rpg-xp" id="rpg-xp-fill"></div>
-                        <span id="rpg-xp-text"></span>
-                    </div>
-                    <span class="rpg-gold" title="Oro"><i class="rpg-coin"></i><span id="rpg-gold"></span></span>
-                </div>
+
                 <div class="card-selector">
-                    <div class="card-chips" id="card-chips"></div>
-                    <button type="button" id="button-new-card" class="card-selector-button" title="Nueva card">+</button>
-                    
+                    <div class="card-chips" id="card-chips" role="group" aria-label="Listas"></div>
+                    <button type="button" id="button-new-card" class="card-selector-button" title="Nueva card"
+                        aria-label="Nueva card">+</button>
                 </div>
-                <nav class="day-tabs" id="day-tabs">
-                    <button type="button" class="day-tab" data-day="1">Lun</button>
-                    <button type="button" class="day-tab" data-day="2">Mar</button>
-                    <button type="button" class="day-tab" data-day="3">Mié</button>
-                    <button type="button" class="day-tab" data-day="4">Jue</button>
-                    <button type="button" class="day-tab" data-day="5">Vie</button>
-                    <button type="button" class="day-tab" data-day="6">Sáb</button>
-                    <button type="button" class="day-tab" data-day="0">Dom</button>
+
+                <nav class="day-tabs" id="day-tabs" aria-label="Días de la semana">
+                    <button type="button" class="day-tab" data-day="1" aria-pressed="false">Lun</button>
+                    <button type="button" class="day-tab" data-day="2" aria-pressed="false">Mar</button>
+                    <button type="button" class="day-tab" data-day="3" aria-pressed="false">Mié</button>
+                    <button type="button" class="day-tab" data-day="4" aria-pressed="false">Jue</button>
+                    <button type="button" class="day-tab" data-day="5" aria-pressed="false">Vie</button>
+                    <button type="button" class="day-tab" data-day="6" aria-pressed="false">Sáb</button>
+                    <button type="button" class="day-tab" data-day="0" aria-pressed="false">Dom</button>
                 </nav>
+
                 <div class="input-group">
-                    <input type="text" name="activity-input" id="activity-input" placeholder="Añadi tu tarea...">
-                    <button class="activity-button">Add</button>
+                    <label class="sr-only" for="activity-input">Nueva tarea</label>
+                    <input type="text" id="activity-input" placeholder="Añadí tu tarea..." autocomplete="off"
+                        maxlength="200">
+                    <button type="button" class="activity-button">Add</button>
                 </div>
+                <p id="input-error" class="form-error hidden" role="alert"></p>
             </div>
+
             <div class="card-body">
                 <div class="list-actions">
-                    <div class="day-progress hidden" id="day-progress">
+                    <div class="day-progress hidden" id="day-progress" aria-live="polite">
                         <span id="day-progress-text"></span>
-                        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+                        <div class="progress-bar" id="progress-bar" role="progressbar" aria-label="Progreso del día"
+                            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
                     </div>
                     <button type="button" id="button-next-day" class="hidden">Pasar todas al próximo día</button>
                 </div>
-                <ul class="activity-list">
-                </ul>
-                <dialog class="activityDialog">
-                    <spam id="close-dialog">Cerrar</spam>
-                    <h2 class="dialog-h2">Editar tarea</h2>
+
+                <ul class="activity-list" aria-label="Tareas"></ul>
+
+                <dialog class="activityDialog" aria-labelledby="edit-dialog-title">
+                    <button type="button" id="close-dialog" class="dialog-close" aria-label="Cerrar">Cerrar</button>
+                    <h2 class="dialog-h2" id="edit-dialog-title">Editar tarea</h2>
+                    <p id="edit-error" class="form-error hidden" role="alert"></p>
                     <div class="dialog-input-group">
-                        <input type="text" name="editable-activity-input" id="editable-activity-input" placeholder="Edita tu tarea...">
+                        <label class="sr-only" for="editable-activity-input">Texto de la tarea</label>
+                        <input type="text" id="editable-activity-input" placeholder="Edita tu tarea..."
+                            autocomplete="off" maxlength="200">
                     </div>
                     <div class="dialog-input-group dialog-link-group">
-                        <input type="text" inputmode="url" id="editable-link-input" placeholder="Link (opcional)...">
+                        <label class="sr-only" for="editable-link-input">Link de la tarea</label>
+                        <input type="text" id="editable-link-input" placeholder="Link (opcional)..." inputmode="url"
+                            autocomplete="off" maxlength="500">
                     </div>
-                    <form method="dialog" class="activity-button-form">
+                    <div class="activity-button-form">
                         <button type="button" class="editable-activity-button">Guardar</button>
-                    </form>
+                    </div>
                 </dialog>
             </div>
         </div>
-        <p class="card-hint">Hacé click en una tarea para editarla (texto y link). Para marcarla como hecha, usá la casilla de la izquierda.</p>
-        <div class="toast hidden" id="toast"></div>
-        <div class="task-menu hidden" id="task-menu">
-            
-            <button type="button" data-action="move">Mover a…</button>
-            <button type="button" data-action="delete">Borrar</button>
+
+        <p class="card-hint">Hacé click en una tarea para editarla (texto y link). Para marcarla como hecha, usá la
+            casilla de la izquierda.</p>
+
+        <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+        <div class="task-menu hidden" id="task-menu" role="menu" aria-label="Opciones de la tarea">
+            <button type="button" role="menuitem" data-action="edit">Editar</button>
+            <button type="button" role="menuitem" data-action="move">Mover a…</button>
+            <button type="button" role="menuitem" data-action="delete">Borrar</button>
         </div>
-        <dialog class="cardDialog" id="habitica-dialog">
-            <span id="close-habitica-dialog">Cerrar</span>
-            <h2>Habitica</h2>
-            <p class="habitica-help">Pegá tu User ID y tu API Token (en los ajustes de tu cuenta de Habitica, sección API). Se guardan solo en este navegador.</p>
-            <div class="dialog-input-group">
-                <input type="text" id="habitica-user-input" placeholder="User ID" autocomplete="off">
-            </div>
-            <div class="dialog-input-group dialog-link-group">
-                <input type="password" id="habitica-token-input" placeholder="API Token" autocomplete="off">
-            </div>
-            <p class="habitica-status" id="habitica-status"></p>
-            <div class="card-dialog-actions">
-                <button type="button" id="habitica-save-button">Conectar</button>
-                <button type="button" id="habitica-disconnect-button" class="hidden">Desconectar</button>
-            </div>
-        </dialog>
-        <dialog class="cardDialog" id="card-dialog">
-            <span id="close-card-dialog">Cerrar</span>
+
+        <dialog class="cardDialog" id="card-dialog" aria-labelledby="card-dialog-title">
+            <button type="button" id="close-card-dialog" class="dialog-close" aria-label="Cerrar">Cerrar</button>
             <h2 id="card-dialog-title">Nueva card</h2>
+            <p id="card-error" class="form-error hidden" role="alert"></p>
             <div class="dialog-input-group">
-                <input type="text" id="card-name-input" placeholder="Nombre de la card..." maxlength="30">
+                <label class="sr-only" for="card-name-input">Nombre de la card</label>
+                <input type="text" id="card-name-input" placeholder="Nombre de la card..." maxlength="30"
+                    autocomplete="off">
             </div>
             <p class="day-checks-title">Días activos</p>
             <div class="day-checks">
@@ -125,9 +140,10 @@
                 <button type="button" id="card-delete-button" class="hidden">Borrar card</button>
             </div>
         </dialog>
-        <dialog class="cardDialog" id="move-dialog">
-            <span id="close-move-dialog">Cerrar</span>
-            <h2>Mover tarea</h2>
+
+        <dialog class="cardDialog" id="move-dialog" aria-labelledby="move-dialog-title">
+            <button type="button" id="close-move-dialog" class="dialog-close" aria-label="Cerrar">Cerrar</button>
+            <h2 id="move-dialog-title">Mover tarea</h2>
             <div class="move-fields">
                 <label id="move-card-field">Card
                     <select id="move-card-select"></select>
@@ -141,12 +157,43 @@
             </div>
         </dialog>
     </main>
-
-    <script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-firestore.js"></script>
-
     <script>
+        // App Check en desarrollo: solo se activa en localhost/127.0.0.1.
+        // En producción este bloque no hace nada, aunque quede en el HTML.
+        if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+            try {
+                // Si fijaste el token con localStorage, se usa ese; si no, el SDK
+                // genera uno y lo imprime en consola para registrarlo.
+                self.FIREBASE_APPCHECK_DEBUG_TOKEN =
+                    localStorage.getItem("appcheck-debug-token") || true;
+            } catch {
+                self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+            }
+        }
+    </script>
+    <!-- SDK "compat": mantiene la API v8 (firebase.auth(), firebase.firestore())
+         y además incluye reCAPTCHA Enterprise para App Check. -->
+    <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js"
+        integrity="sha384-1qzLdRXBzPwrhnKBAhqStc/GKcp98CpxjTa3DI97+Yg4Oblz7KRQDViLc4sSebWg"
+        crossorigin="anonymous"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"
+        integrity="sha384-HNEJT7zwEyk0cqr8xXzCxf1y0zQrp6A7umcZ8+0RJpD+OA3ilu4c2a/TGGuoJ+Wo"
+        crossorigin="anonymous"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"
+        integrity="sha384-zQNEgHnjGROH4tARPcnAWYjIxH6crrhk+YW1qhj7O31zCCyltLTGekwGV02Cfi8A"
+        crossorigin="anonymous"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-check-compat.js"
+        integrity="sha384-B/AP4FGRp30uqxiGDJ1XO7TvHcPxaZEPR798W+ASc3xztnppTUQe2E0ThTTM2+FH"
+        crossorigin="anonymous"></script>
+
+    <!-- Configuración pública del proyecto de Firebase (no es un secreto:
+         debe restringirse por dominio en Google Cloud y con reglas de Firestore). -->
+    <script>
+        // App Check: pegar acá la site key de reCAPTCHA Enterprise (Google Cloud
+        // Fraud Defense) registrada en Firebase Console → App Check.
+        // Mientras esté vacía, App Check no se activa.
+        var APP_CHECK_SITE_KEY = "6LcVziAuAAAAAC0sGq6VMaKbRol4mJ1IOHNBoOWV";
+
         var firebaseConfig = {
             apiKey: "AIzaSyCoG7LnYDZ9Hq-jvEhnDaNVDx96bek_ApA",
             authDomain: "todo-f9a42.firebaseapp.com",
@@ -156,8 +203,18 @@
             appId: "1:875214037886:web:8cf276b3b63e8e9383092f"
         };
         firebase.initializeApp(firebaseConfig);
+
+        if (APP_CHECK_SITE_KEY
+            && typeof firebase.appCheck === "function"
+            && firebase.appCheck.ReCaptchaEnterpriseProvider) {
+            firebase.appCheck().activate(
+                new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+                true // renueva el token automáticamente
+            );
+        }
     </script>
 
     <script src="script.js" type="module"></script>
 </body>
+
 </html>
