@@ -12,6 +12,7 @@ Demo: https://maksy-todo-list-db.vercel.app/
 - Login con Google y cierre de sesión.
 - Varias listas ("cards"), normales o de regalos, cada una con días activos opcionales.
 - Listas de regalos con moneda (pesos argentinos o dólares), alta de regalos con nombre, precio y link, y total al final de la card.
+- Detección automática del precio desde el link del producto (JSON-LD, OpenGraph o microdata), siempre editable a mano.
 - En las listas de regalos, marcar un regalo descuenta su precio del total.
 - Tareas por día, con progreso, edición de texto y link, y borrado.
 - Mover una tarea o todas las del día a otro día/lista.
@@ -28,6 +29,7 @@ script.js         Estado, render del DOM y eventos
 auth.js           Login/logout con Google
 firebase.js       CRUD de tareas y cards en Firestore
 utils.js          Generador de UUID
+api/price.js      Función serverless que detecta precio y moneda desde un link
 firestore.rules   Reglas de seguridad de Firestore
 firebase.json     Configuración para desplegar las reglas
 .firebaserc       Proyecto por defecto de la CLI (todo-f9a42)
@@ -53,6 +55,31 @@ la API key (ver Seguridad). El login con Google requiere que el dominio esté
 autorizado en Firebase Console → Authentication → Settings → Authorized domains
 (`localhost` suele estar incluido). No abras el HTML con `file://`: no hay
 origen y el login no funciona.
+
+## Detección automática de precio
+
+Al pegar el link de un producto en el modal de regalo, la app consulta
+`/api/price?url=...` e intenta completar precio y moneda. También hay un botón
+para ejecutarlo a mano desde el modal y desde la edición del regalo.
+
+La detección es *best-effort* y nunca bloquea el alta: si la tienda no expone el
+precio (o lo renderiza con JavaScript, bloquea bots o usa una moneda distinta de
+ARS/USD), se muestra un aviso y el precio se completa manualmente. Fuentes, en
+orden de prioridad: `product:price:amount`, JSON-LD (`Product`/`Offer`),
+`og:price:amount` y microdata.
+
+La función `api/price.js` es la única que descarga la página (el navegador no
+puede hacerlo por CORS). Valida que la URL sea `http/https` pública, resuelve el
+DNS y bloquea redes privadas, `localhost` y redirecciones internas para evitar
+SSRF; además limita el tamaño y el tiempo de respuesta.
+
+Con `python3 -m http.server` el endpoint `/api/price` no existe, así que la
+detección muestra el aviso de fallback. Para probarla en local hace falta
+[Vercel CLI](https://vercel.com/docs/cli):
+
+```sh
+vercel dev
+```
 
 ## Seguridad
 

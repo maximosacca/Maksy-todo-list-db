@@ -96,10 +96,35 @@ const giftPriceInput = document.querySelector("#gift-price-input")
 const giftLinkInput = document.querySelector("#gift-link-input")
 const giftSaveButton = document.querySelector("#gift-save-button")
 const giftError = document.querySelector("#gift-error")
+const giftDetectPriceButton = document.querySelector("#gift-detect-price")
+const giftDetectStatus = document.querySelector("#gift-detect-status")
+
+const editableDetectPriceButton = document.querySelector("#editable-detect-price")
+const editDetectStatus = document.querySelector("#edit-detect-status")
 
 const inputError = document.querySelector("#input-error")
 const editError = document.querySelector("#edit-error")
 const cardError = document.querySelector("#card-error")
+
+const priceDetections = new Map()
+
+const giftPriceDetector = {
+    key: "gift",
+    linkInput: giftLinkInput,
+    priceInput: giftPriceInput,
+    currencySelect: giftCurrencySelect,
+    button: giftDetectPriceButton,
+    status: giftDetectStatus
+}
+
+const editPriceDetector = {
+    key: "edit",
+    linkInput: editableLinkInput,
+    priceInput: editablePriceInput,
+    currencySelect: editableCurrencySelect,
+    button: editableDetectPriceButton,
+    status: editDetectStatus
+}
 
 // ---------- Estado ----------
 
@@ -317,6 +342,7 @@ function hideUI() {
     toast.classList.add("hidden")
     giftTotal.classList.add("hidden")
     giftTotalValue.textContent = ""
+    cancelAllPriceDetections()
     if (giftDialog.open) giftDialog.close()
     if (activityDialog.open) activityDialog.close()
     if (cardDialog.open) cardDialog.close()
@@ -847,6 +873,7 @@ function openGiftDialog() {
     const card = getSelectedCard()
     if (!card || !isGiftCard(card)) return
 
+    cancelPriceDetection(giftPriceDetector)
     giftNameInput.value = ""
     giftPriceInput.value = ""
     giftLinkInput.value = ""
@@ -916,6 +943,158 @@ giftInputs.forEach((input) => {
     })
 })
 
+// ---------- Detección automática de precio ----------
+
+function formatDetectedPrice(price) {
+    return Number(price).toLocaleString("es-AR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+    })
+}
+
+function setDetectStatus(element, message, tone = "") {
+    element.textContent = message
+    element.classList.toggle("hidden", message === "")
+    element.classList.toggle("success", tone === "success")
+    element.classList.toggle("warning", tone === "warning")
+}
+
+function cancelPriceDetection(detector) {
+    const state = priceDetections.get(detector.key)
+    if (state) {
+        clearTimeout(state.timer)
+        state.controller.abort()
+        priceDetections.delete(detector.key)
+    }
+    detector.button.disabled = false
+    setDetectStatus(detector.status, "")
+}
+
+function cancelAllPriceDetections() {
+    cancelPriceDetection(giftPriceDetector)
+    cancelPriceDetection(editPriceDetector)
+}
+
+async function detectPrice(detector, { auto = false } = {}) {
+    const rawLink = detector.linkInput.value.trim()
+    if (auto && rawLink === "") return
+
+    cancelPriceDetection(detector)
+
+    if (rawLink === "") {
+        setDetectStatus(detector.status, "Pegá un link para detectar el precio.", "warning")
+        return
+    }
+
+    const link = normalizeLink(rawLink)
+    if (!link) {
+        setDetectStatus(detector.status, "Ingresá un link válido (http o https).", "warning")
+        return
+    }
+    if (auto && detector.priceInput.value.trim() !== "") return
+
+    const controller = new AbortController()
+    const state = { controller, timer: null, timedOut: false }
+    state.timer = setTimeout(() => {
+        state.timedOut = true
+        controller.abort()
+    }, 12000)
+    priceDetections.set(detector.key, state)
+
+    detector.button.disabled = true
+    setDetectStatus(detector.status, "Buscando precio en la tienda…", "")
+
+    try {
+        const response = await fetch(`/api/price?url=${encodeURIComponent(link)}`, {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            signal: controller.signal
+        })
+        if (priceDetections.get(detector.key) !== state) return
+
+        let data = null
+        try {
+            data = await response.json()
+        } catch {
+            data = null
+        }
+
+        if (!response.ok) {
+            setDetectStatus(
+                detector.status,
+                response.status === 400
+                    ? "El link no es válido para consultar."
+                    : "No pudimos consultar el precio. Ingresalo a mano.",
+                "warning"
+            )
+            return
+        }
+
+        const detected = Number(data?.price)
+        if (data?.found === true && Number.isFinite(detected) && detected >= 0) {
+            const detectedCurrency = typeof data.currency === "string" ? data.currency.toUpperCase() : null
+            const currency = detectedCurrency === "ARS" || detectedCurrency === "USD" ? detectedCurrency : null
+            if (detectedCurrency && !currency) {
+                setDetectStatus(
+                    detector.status,
+                    `El precio está en ${detectedCurrency}, que no está disponible. Ingresalo a mano.`,
+                    "warning"
+                )
+                return
+            }
+            detector.priceInput.value = formatDetectedPrice(detected)
+            if (currency) detector.currencySelect.value = currency
+            setDetectStatus(
+                detector.status,
+                currency
+                    ? "Precio detectado automáticamente. Verificá el valor y la moneda."
+                    : "Precio detectado. No pudimos confirmar la moneda: verificala.",
+                "success"
+            )
+            return
+        }
+
+        const reason = data?.reason
+        if (reason === "unsupported-currency" && data?.currency) {
+            setDetectStatus(
+                detector.status,
+                `El precio está en ${String(data.currency).toUpperCase()}, que no está disponible. Ingresalo a mano.`,
+                "warning"
+            )
+        } else if (reason === "blocked") {
+            setDetectStatus(detector.status, "La tienda bloqueó la consulta. Ingresá el precio a mano.", "warning")
+        } else if (reason === "timeout") {
+            setDetectStatus(detector.status, "La tienda tardó demasiado. Ingresá el precio a mano.", "warning")
+        } else if (reason === "not-html") {
+            setDetectStatus(detector.status, "El link no parece una página de producto. Ingresá el precio a mano.", "warning")
+        } else {
+            setDetectStatus(detector.status, "No pudimos detectar el precio. Ingresalo a mano.", "warning")
+        }
+    } catch (error) {
+        if (priceDetections.get(detector.key) !== state) return
+        if (state.timedOut) {
+            setDetectStatus(detector.status, "La consulta tardó demasiado. Ingresá el precio a mano.", "warning")
+        } else if (error?.name !== "AbortError") {
+            setDetectStatus(detector.status, "No pudimos consultar el precio. Ingresalo a mano.", "warning")
+        }
+    } finally {
+        if (priceDetections.get(detector.key) === state) {
+            clearTimeout(state.timer)
+            priceDetections.delete(detector.key)
+            detector.button.disabled = false
+        }
+    }
+}
+
+giftDetectPriceButton.addEventListener("click", () => detectPrice(giftPriceDetector))
+editableDetectPriceButton.addEventListener("click", () => detectPrice(editPriceDetector))
+
+// Al pegar un link y salir del campo, intenta autocompletar si el precio está vacío.
+giftLinkInput.addEventListener("change", () => detectPrice(giftPriceDetector, { auto: true }))
+
+giftDialog.addEventListener("close", () => cancelPriceDetection(giftPriceDetector))
+activityDialog.addEventListener("close", () => cancelPriceDetection(editPriceDetector))
+
 async function toggleTask(task) {
     const next = !task.completed
     task.completed = next
@@ -948,6 +1127,7 @@ function openEditDialog(task) {
     const gift = isTaskGift(task)
     const card = cards.find((c) => c.id === task.cardId)
     editableTask = task
+    cancelPriceDetection(editPriceDetector)
     editDialogTitle.textContent = gift ? "Editar regalo" : "Editar tarea"
     editableInput.value = task.text
     editableLinkInput.value = task.link ?? ""

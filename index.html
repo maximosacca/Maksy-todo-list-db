@@ -117,6 +117,11 @@
                             <input type="text" id="editable-price-input" placeholder="Precio..." inputmode="decimal"
                                 autocomplete="off" maxlength="20">
                         </label>
+                        <button type="button" id="editable-detect-price" class="detect-price-button">
+                            Detectar precio del link
+                        </button>
+                        <p id="edit-detect-status" class="price-detect-status hidden" role="status"
+                            aria-live="polite"></p>
                     </div>
                     <div class="activity-button-form">
                         <button type="button" class="editable-activity-button">Guardar</button>
@@ -218,6 +223,10 @@
                     <input type="text" id="gift-link-input" placeholder="https://..." inputmode="url" autocomplete="off"
                         maxlength="500">
                 </label>
+                <button type="button" id="gift-detect-price" class="detect-price-button">
+                    Detectar precio del link
+                </button>
+                <p id="gift-detect-status" class="price-detect-status hidden" role="status" aria-live="polite"></p>
             </div>
             <div class="card-dialog-actions">
                 <button type="button" id="gift-save-button">Añadir regalo</button>

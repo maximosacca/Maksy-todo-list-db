@@ -14,6 +14,7 @@
     --text-muted: #6b8a89;
     --danger: #b3261e;
     --danger-soft: #fbe9e7;
+    --success: #2e7d4f;
     --radius: 8px;
     --shadow: 0 0 20px #1c272765;
     --shadow-menu: 0 4px 16px #1c272740;
@@ -851,6 +852,44 @@ dialog::backdrop {
     flex: none;
     width: 100%;
     max-width: none;
+}
+
+.detect-price-button {
+    width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms ease-in-out;
+}
+
+.detect-price-button:hover:not(:disabled) {
+    background: var(--soft);
+}
+
+.detect-price-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.price-detect-status {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--text-muted);
+}
+
+.price-detect-status.success {
+    color: var(--success);
+}
+
+.price-detect-status.warning {
+    color: var(--danger);
 }
 
 .activity-button-form {
