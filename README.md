@@ -10,7 +10,9 @@ Demo: https://maksy-todo-list-db.vercel.app/
 ## Funcionalidad
 
 - Login con Google y cierre de sesión.
-- Varias listas ("cards"), cada una con días activos opcionales.
+- Varias listas ("cards"), normales o de regalos, cada una con días activos opcionales.
+- Listas de regalos con moneda (pesos argentinos o dólares), alta de regalos con nombre, precio y link, y total al final de la card.
+- En las listas de regalos, marcar un regalo descuenta su precio del total.
 - Tareas por día, con progreso, edición de texto y link, y borrado.
 - Mover una tarea o todas las del día a otro día/lista.
 - Estado de error visible con botón para reintentar.

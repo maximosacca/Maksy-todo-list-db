@@ -36,6 +36,15 @@ const activityDialog = document.querySelector(".activityDialog")
 const editableInput = document.querySelector("#editable-activity-input")
 const editableButton = document.querySelector(".editable-activity-button")
 const editableLinkInput = document.querySelector("#editable-link-input")
+const editDialogTitle = document.querySelector("#edit-dialog-title")
+const giftEditFields = document.querySelector("#gift-edit-fields")
+const editableCurrencySelect = document.querySelector("#editable-currency-select")
+const editablePriceInput = document.querySelector("#editable-price-input")
+const taskInputGroup = document.querySelector("#task-input-group")
+const buttonAddGift = document.querySelector("#button-add-gift")
+const giftTotal = document.querySelector("#gift-total")
+const giftTotalValue = document.querySelector("#gift-total-value")
+const cardHint = document.querySelector("#card-hint")
 
 const buttonLogin = document.querySelector("#button-login")
 const buttonLogout = document.querySelector("#button-logout")
@@ -51,12 +60,19 @@ const cardDialog = document.querySelector("#card-dialog")
 const cardDialogTitle = document.querySelector("#card-dialog-title")
 const cardNameInput = document.querySelector("#card-name-input")
 const cardDayChecks = document.querySelectorAll(".day-checks input")
+const cardTypeRadios = document.querySelectorAll('input[name="card-type"]')
+const cardCurrencyField = document.querySelector("#card-currency-field")
+const cardCurrencySelect = document.querySelector("#card-currency-select")
+const dayChecksTitle = document.querySelector("#day-checks-title")
+const dayChecksContainer = document.querySelector("#day-checks")
+const dayChecksHint = document.querySelector("#day-checks-hint")
 const cardSaveButton = document.querySelector("#card-save-button")
 const cardDeleteButton = document.querySelector("#card-delete-button")
 const closeCardDialog = document.querySelector("#close-card-dialog")
 const cardTitleText = document.querySelector("#card-title-text")
 
 const moveDialog = document.querySelector("#move-dialog")
+const moveDialogTitle = document.querySelector("#move-dialog-title")
 const moveCardField = document.querySelector("#move-card-field")
 const moveDayField = document.querySelector("#move-day-field")
 const moveCardSelect = document.querySelector("#move-card-select")
@@ -72,6 +88,15 @@ const progressBar = document.querySelector("#progress-bar")
 const progressFill = document.querySelector("#progress-fill")
 const toast = document.querySelector("#toast")
 
+const giftDialog = document.querySelector("#gift-dialog")
+const closeGiftDialog = document.querySelector("#close-gift-dialog")
+const giftCurrencySelect = document.querySelector("#gift-currency-select")
+const giftNameInput = document.querySelector("#gift-name-input")
+const giftPriceInput = document.querySelector("#gift-price-input")
+const giftLinkInput = document.querySelector("#gift-link-input")
+const giftSaveButton = document.querySelector("#gift-save-button")
+const giftError = document.querySelector("#gift-error")
+
 const inputError = document.querySelector("#input-error")
 const editError = document.querySelector("#edit-error")
 const cardError = document.querySelector("#card-error")
@@ -81,6 +106,9 @@ const cardError = document.querySelector("#card-error")
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] // Lun a Dom (getDay() devuelve 0 para domingo)
 const DAY_SHORT = { 1: "Lun", 2: "Mar", 3: "Mié", 4: "Jue", 5: "Vie", 6: "Sáb", 0: "Dom" }
 const DAY_LONG = { 1: "Lunes", 2: "Martes", 3: "Miércoles", 4: "Jueves", 5: "Viernes", 6: "Sábado", 0: "Domingo" }
+const CURRENCY_ORDER = ["ARS", "USD"]
+const CARD_TYPE_NORMAL = "normal"
+const CARD_TYPE_GIFT = "gift"
 
 let currentUser = null
 let initialized = false
@@ -96,6 +124,7 @@ let menuTask = null
 let menuButton = null
 let toastTimer = null
 let busy = false
+let giftBusy = false
 
 // ---------- Utilidades de UI ----------
 
@@ -156,6 +185,83 @@ function normalizeLink(value) {
     }
 }
 
+// ---------- Categorías y moneda ----------
+
+function cardTypeOf(card) {
+    return card?.type === CARD_TYPE_GIFT ? CARD_TYPE_GIFT : CARD_TYPE_NORMAL
+}
+
+function cardCurrencyOf(card) {
+    return card?.currency === "USD" ? "USD" : "ARS"
+}
+
+function normalizeCard(card) {
+    const type = cardTypeOf(card)
+    return {
+        ...card,
+        type,
+        currency: cardCurrencyOf(card),
+        activeDays: type === CARD_TYPE_GIFT ? [] : activeDaysOf(card)
+    }
+}
+
+function isGiftCard(card = getSelectedCard()) {
+    return cardTypeOf(card) === CARD_TYPE_GIFT
+}
+
+function isTaskGift(task) {
+    return cardTypeOf(cards.find((c) => c.id === task?.cardId)) === CARD_TYPE_GIFT
+}
+
+// Formato de moneda argentino: $ para ARS y US$ para USD.
+function formatMoney(amount, currency) {
+    const value = Number(amount)
+    if (!Number.isFinite(value)) return ""
+    try {
+        return new Intl.NumberFormat("es-AR", {
+            style: "currency",
+            currency: currency === "USD" ? "USD" : "ARS",
+            currencyDisplay: "symbol",
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
+        }).format(value)
+    } catch {
+        return `${currency} ${value}`
+    }
+}
+
+// Acepta "12.500,50", "12,500.50", "12500" o "12500,5".
+function parsePrice(value) {
+    const source = String(value).trim()
+    if (source.includes("-")) return null
+    let raw = source.replace(/[^\d.,]/g, "")
+    if (raw === "") return null
+
+    const hasComma = raw.includes(",")
+    const hasDot = raw.includes(".")
+
+    if (hasComma && hasDot) {
+        if (raw.lastIndexOf(",") > raw.lastIndexOf(".")) {
+            raw = raw.replace(/\./g, "").replace(/,/g, ".")
+        } else {
+            raw = raw.replace(/,/g, "")
+        }
+    } else if (hasComma) {
+        const parts = raw.split(",")
+        // "1,234,567" usa la coma como separador de miles.
+        raw = parts.length > 2 ? parts.join("") : raw.replace(/,/g, ".")
+    } else if (hasDot) {
+        const parts = raw.split(".")
+        // "12.500" en formato argentino son doce mil quinientos.
+        if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
+            raw = parts.join("")
+        }
+    }
+
+    const price = Number(raw)
+    return Number.isFinite(price) && price >= 0 ? price : null
+}
+
 // ---------- Sesión ----------
 
 firebase.auth().onAuthStateChanged((user) => {
@@ -209,12 +315,20 @@ function hideUI() {
     closeTaskMenu()
     clearTimeout(toastTimer)
     toast.classList.add("hidden")
+    giftTotal.classList.add("hidden")
+    giftTotalValue.textContent = ""
+    if (giftDialog.open) giftDialog.close()
+    if (activityDialog.open) activityDialog.close()
+    if (cardDialog.open) cardDialog.close()
+    if (moveDialog.open) moveDialog.close()
     tasks = []
     cards = []
     selectedCardId = null
     editingCardId = null
     movingTaskId = null
     editableTask = null
+    giftBusy = false
+    busy = false
 }
 
 async function init() {
@@ -321,7 +435,16 @@ function renderCards() {
         chip.type = "button"
         chip.className = "card-chip"
         chip.dataset.id = card.id
-        chip.textContent = card.name
+        chip.classList.toggle("gift-chip", isGiftCard(card))
+        if (isGiftCard(card)) {
+            const icon = document.createElement("span")
+            icon.className = "chip-icon"
+            icon.setAttribute("aria-hidden", "true")
+            icon.textContent = "🎁"
+            chip.appendChild(icon)
+            chip.setAttribute("aria-label", `${card.name}, lista de regalos`)
+        }
+        chip.appendChild(document.createTextNode(card.name))
         const active = card.id === selectedCardId
         chip.classList.toggle("active", active)
         chip.setAttribute("aria-pressed", String(active))
@@ -333,22 +456,70 @@ function renderCards() {
     cardTitleText.textContent = selected ? selected.name : "To-Do List"
 }
 
+function renderCardMode() {
+    const gift = isGiftCard()
+    taskInputGroup.classList.toggle("hidden", gift)
+    buttonAddGift.classList.toggle("hidden", !gift)
+    activityList.classList.toggle("gift-list", gift)
+    activityList.setAttribute("aria-label", gift ? "Regalos" : "Tareas")
+
+    if (gift) {
+        clearFormError(inputError)
+        cardHint.textContent = "Marcá un regalo para descontar su precio del total. Hacé click en el nombre para editarlo."
+    } else {
+        cardHint.textContent = "Hacé click en una tarea para editarla (texto y link). Para marcarla como hecha, usá la casilla de la izquierda."
+    }
+}
+
+function updateGiftTotal() {
+    const card = getSelectedCard()
+    const gift = isGiftCard(card)
+    giftTotal.classList.toggle("hidden", !gift)
+
+    if (!gift) {
+        giftTotalValue.textContent = ""
+        return
+    }
+
+    const totals = new Map()
+    tasks.filter(isVisibleTask).forEach((task) => {
+        if (task.completed) return
+        const price = Number(task.price)
+        if (!Number.isFinite(price)) return
+        const currency = task.currency === "USD" || task.currency === "ARS"
+            ? task.currency
+            : cardCurrencyOf(card)
+        totals.set(currency, (totals.get(currency) ?? 0) + price)
+    })
+
+    const parts = [...totals.entries()]
+        .sort((a, b) => CURRENCY_ORDER.indexOf(a[0]) - CURRENCY_ORDER.indexOf(b[0]))
+        .map(([currency, amount]) => formatMoney(amount, currency))
+
+    giftTotalValue.textContent = parts.length > 0
+        ? parts.join(" + ")
+        : formatMoney(0, cardCurrencyOf(card))
+}
+
 function refreshCardsUI() {
     ensureValidDay()
     renderCards()
     renderDayTabs()
+    renderCardMode()
     renderTasks()
 }
 
 async function loadCards() {
     try {
-        cards = await getCards(currentUser.uid)
+        cards = (await getCards(currentUser.uid)).map(normalizeCard)
         if (cards.length === 0) {
             const general = {
                 id: getUUID(),
                 name: "General",
                 userid: currentUser.uid,
                 activeDays: [...WEEK_ORDER],
+                type: CARD_TYPE_NORMAL,
+                currency: "ARS",
                 createdAt: Date.now()
             }
             general.docId = await insertCard(general)
@@ -359,6 +530,7 @@ async function loadCards() {
         ensureValidDay()
         renderCards()
         renderDayTabs()
+        renderCardMode()
         return true
     } catch (error) {
         showAppError("No se pudieron cargar tus listas.")
@@ -381,10 +553,38 @@ cardChips.addEventListener("click", (e) => {
     refreshCardsUI()
 })
 
+function getSelectedCardType() {
+    return [...cardTypeRadios].find((radio) => radio.checked)?.value === CARD_TYPE_GIFT
+        ? CARD_TYPE_GIFT
+        : CARD_TYPE_NORMAL
+}
+
+function setCardTypeUI(type) {
+    const gift = type === CARD_TYPE_GIFT
+    cardCurrencyField.classList.toggle("hidden", !gift)
+    dayChecksTitle.classList.toggle("hidden", gift)
+    dayChecksContainer.classList.toggle("hidden", gift)
+    dayChecksHint.classList.toggle("hidden", gift)
+}
+
+cardTypeRadios.forEach((radio) => {
+    radio.addEventListener("change", () => {
+        if (!radio.checked) return
+        // Al convertir una lista de regalos en normal, arranca con todos los días.
+        if (radio.value === CARD_TYPE_NORMAL && ![...cardDayChecks].some((c) => c.checked)) {
+            cardDayChecks.forEach((c) => { c.checked = true })
+        }
+        setCardTypeUI(radio.value)
+    })
+})
+
 buttonNewCard.addEventListener("click", () => {
     editingCardId = null
     cardDialogTitle.textContent = "Nueva card"
     cardNameInput.value = ""
+    cardTypeRadios.forEach((radio) => { radio.checked = radio.value === CARD_TYPE_NORMAL })
+    cardCurrencySelect.value = "ARS"
+    setCardTypeUI(CARD_TYPE_NORMAL)
     cardDayChecks.forEach((c) => { c.checked = true })
     cardDeleteButton.classList.add("hidden")
     clearFormError(cardError)
@@ -396,9 +596,13 @@ buttonCardSettings.addEventListener("click", () => {
     const card = getSelectedCard()
     if (!card) return
     const days = activeDaysOf(card)
+    const type = cardTypeOf(card)
     editingCardId = card.id
     cardDialogTitle.textContent = "Configurar card"
     cardNameInput.value = card.name
+    cardTypeRadios.forEach((radio) => { radio.checked = radio.value === type })
+    cardCurrencySelect.value = cardCurrencyOf(card)
+    setCardTypeUI(type)
     cardDayChecks.forEach((c) => { c.checked = days.includes(Number(c.value)) })
     cardDeleteButton.classList.toggle("hidden", cards.length <= 1)
     clearFormError(cardError)
@@ -411,7 +615,11 @@ closeCardDialog.addEventListener("click", () => cardDialog.close())
 cardSaveButton.addEventListener("click", async () => {
     clearFormError(cardError)
     const name = cardNameInput.value.trim()
-    const activeDays = [...cardDayChecks].filter((c) => c.checked).map((c) => Number(c.value))
+    const type = getSelectedCardType()
+    const currency = cardCurrencySelect.value === "USD" ? "USD" : "ARS"
+    const activeDays = type === CARD_TYPE_GIFT
+        ? []
+        : [...cardDayChecks].filter((c) => c.checked).map((c) => Number(c.value))
     if (name === "") return showFormError(cardError, "Ingresá un nombre válido")
 
     cardSaveButton.disabled = true
@@ -419,15 +627,19 @@ cardSaveButton.addEventListener("click", async () => {
         if (editingCardId) {
             const card = cards.find((c) => c.id === editingCardId)
             if (!card) throw new Error("Card no encontrada")
-            await updateCard(card.docId, { name, activeDays })
+            await updateCard(card.docId, { name, activeDays, type, currency })
             card.name = name
             card.activeDays = activeDays
+            card.type = type
+            card.currency = currency
         } else {
             const card = {
                 id: getUUID(),
                 name,
                 userid: currentUser.uid,
                 activeDays,
+                type,
+                currency,
                 createdAt: Date.now()
             }
             card.docId = await insertCard(card)
@@ -447,7 +659,8 @@ cardSaveButton.addEventListener("click", async () => {
 cardDeleteButton.addEventListener("click", async () => {
     const card = cards.find((c) => c.id === editingCardId)
     if (!card) return
-    if (!confirm(`¿Borrar "${card.name}" y todas sus tareas?`)) return
+    const content = cardTypeOf(card) === CARD_TYPE_GIFT ? "regalos" : "tareas"
+    if (!confirm(`¿Borrar "${card.name}" y todos sus ${content}?`)) return
 
     cardDeleteButton.disabled = true
     try {
@@ -471,9 +684,10 @@ async function loadTask() {
     tasks = []
     try {
         let items = await getItems(currentUser.uid)
-        // Tareas de antes de las cards: se asignan a la primera card
+        // Tareas de antes de las cards: se asignan a la primera card normal.
         if (cards.length > 0 && items.some((t) => t.cardId === undefined)) {
-            await assignOrphanTasks(currentUser.uid, cards[0].id)
+            const targetCard = cards.find((c) => cardTypeOf(c) === CARD_TYPE_NORMAL) ?? cards[0]
+            await assignOrphanTasks(currentUser.uid, targetCard.id)
             items = await getItems(currentUser.uid)
         }
         tasks = items
@@ -500,6 +714,7 @@ function getDayTasks() {
 
 // Construye la tarea con nodos del DOM: el texto del usuario nunca se interpreta como HTML.
 function createTaskElement(task) {
+    const giftTask = isTaskGift(task)
     const li = document.createElement("li")
     li.dataset.id = task.id
     li.classList.toggle("completed", !!task.completed)
@@ -510,7 +725,9 @@ function createTaskElement(task) {
     check.className = "check-button"
     check.setAttribute("role", "checkbox")
     check.setAttribute("aria-checked", String(!!task.completed))
-    check.setAttribute("aria-label", task.completed ? "Marcar como pendiente" : "Marcar como hecha")
+    check.setAttribute("aria-label", task.completed
+        ? (giftTask ? "Marcar como no comprado" : "Marcar como pendiente")
+        : (giftTask ? "Marcar como comprado" : "Marcar como hecha"))
 
     const text = document.createElement("button")
     text.type = "button"
@@ -518,6 +735,22 @@ function createTaskElement(task) {
     text.textContent = task.text
 
     li.append(check, text)
+
+    if (giftTask) {
+        const price = document.createElement("span")
+        price.className = "gift-price"
+        const value = Number(task.price)
+        if (Number.isFinite(value)) {
+            const currency = task.currency === "USD" || task.currency === "ARS"
+                ? task.currency
+                : cardCurrencyOf(getSelectedCard())
+            price.textContent = formatMoney(value, currency)
+        } else {
+            price.textContent = "Sin precio"
+            price.classList.add("missing")
+        }
+        li.appendChild(price)
+    }
 
     if (task.link) {
         const link = document.createElement("button")
@@ -532,7 +765,7 @@ function createTaskElement(task) {
     menu.type = "button"
     menu.className = "menu-button"
     menu.title = "Opciones"
-    menu.setAttribute("aria-label", "Opciones de la tarea")
+    menu.setAttribute("aria-label", giftTask ? "Opciones del regalo" : "Opciones de la tarea")
     menu.setAttribute("aria-haspopup", "menu")
     menu.setAttribute("aria-expanded", "false")
     li.appendChild(menu)
@@ -551,11 +784,12 @@ function renderTasks() {
     updateNextDayButton()
     renderDayTabs()
     updateProgress()
+    updateGiftTotal()
 }
 
 async function addTask(text) {
     const value = text.trim()
-    if (!selectedCardId) return false
+    if (!selectedCardId || isGiftCard()) return false
     if (value === "") {
         showFormError(inputError, "Ingresá un texto válido")
         return false
@@ -607,6 +841,81 @@ activityInput.addEventListener("keydown", (e) => {
     handleAddTask()
 })
 
+// ---------- Regalos ----------
+
+function openGiftDialog() {
+    const card = getSelectedCard()
+    if (!card || !isGiftCard(card)) return
+
+    giftNameInput.value = ""
+    giftPriceInput.value = ""
+    giftLinkInput.value = ""
+    giftCurrencySelect.value = cardCurrencyOf(card)
+    clearFormError(giftError)
+    giftDialog.showModal()
+    giftNameInput.focus()
+}
+
+async function saveGift() {
+    const card = getSelectedCard()
+    if (!card || !isGiftCard(card) || giftBusy) return
+
+    clearFormError(giftError)
+    const name = giftNameInput.value.trim()
+    if (name === "") return showFormError(giftError, "Ingresá un nombre válido")
+
+    const price = parsePrice(giftPriceInput.value)
+    if (price === null) return showFormError(giftError, "Ingresá un precio válido")
+
+    const link = normalizeLink(giftLinkInput.value)
+    if (link === null) return showFormError(giftError, "Ingresá un link válido")
+
+    const currency = giftCurrencySelect.value === "USD" ? "USD" : "ARS"
+    const todo = {
+        id: getUUID(),
+        text: name,
+        completed: false,
+        userid: currentUser.uid,
+        cardId: card.id,
+        dayOfWeek: null,
+        price,
+        currency,
+        link
+    }
+
+    giftBusy = true
+    giftSaveButton.disabled = true
+    tasks.push(todo)
+    renderTasks()
+
+    try {
+        todo.docId = await insert(todo)
+        giftDialog.close()
+    } catch (error) {
+        console.error(error)
+        tasks = tasks.filter((t) => t.id !== todo.id)
+        renderTasks()
+        if (giftDialog.open) showFormError(giftError, "No se pudo guardar el regalo")
+        else showToast("No se pudo guardar el regalo")
+    } finally {
+        giftBusy = false
+        giftSaveButton.disabled = false
+    }
+}
+
+buttonAddGift.addEventListener("click", openGiftDialog)
+closeGiftDialog.addEventListener("click", () => giftDialog.close())
+giftSaveButton.addEventListener("click", saveGift)
+
+const giftInputs = [giftNameInput, giftPriceInput, giftLinkInput]
+giftInputs.forEach((input) => {
+    input.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || e.isComposing) return
+        e.preventDefault()
+        saveGift()
+    })
+})
+
 async function toggleTask(task) {
     const next = !task.completed
     task.completed = next
@@ -629,16 +938,29 @@ async function removeTask(task) {
     } catch {
         tasks = previous
         renderTasks()
-        showToast("No se pudo borrar la tarea")
+        showToast(isTaskGift(task) ? "No se pudo borrar el regalo" : "No se pudo borrar la tarea")
     }
 }
 
 // ---------- Editar tarea ----------
 
 function openEditDialog(task) {
+    const gift = isTaskGift(task)
+    const card = cards.find((c) => c.id === task.cardId)
     editableTask = task
+    editDialogTitle.textContent = gift ? "Editar regalo" : "Editar tarea"
     editableInput.value = task.text
     editableLinkInput.value = task.link ?? ""
+    giftEditFields.classList.toggle("hidden", !gift)
+    if (gift) {
+        editableCurrencySelect.value = task.currency === "USD" || task.currency === "ARS"
+            ? task.currency
+            : cardCurrencyOf(card)
+        editablePriceInput.value = Number.isFinite(Number(task.price)) ? String(task.price) : ""
+    } else {
+        editableCurrencySelect.value = "ARS"
+        editablePriceInput.value = ""
+    }
     clearFormError(editError)
     activityDialog.showModal()
     editableInput.focus()
@@ -657,15 +979,41 @@ async function saveEdit() {
 
     const link = normalizeLink(editableLinkInput.value)
     if (link === null) return showFormError(editError, "Ingresá un link válido")
-    if (text === task.text && link === (task.link ?? "")) {
+
+    const gift = isTaskGift(task)
+    let price = null
+    let currency = null
+    if (gift) {
+        price = parsePrice(editablePriceInput.value)
+        if (price === null) return showFormError(editError, "Ingresá un precio válido")
+        currency = editableCurrencySelect.value === "USD" ? "USD" : "ARS"
+    }
+
+    const currentPrice = Number.isFinite(Number(task.price)) ? Number(task.price) : null
+    const currentCurrency = task.currency === "USD" || task.currency === "ARS"
+        ? task.currency
+        : cardCurrencyOf(cards.find((c) => c.id === task.cardId))
+    const hasChanges = text !== task.text
+        || link !== (task.link ?? "")
+        || (gift && (price !== currentPrice || currency !== currentCurrency))
+    if (!hasChanges) {
         return showFormError(editError, "No hay cambios para guardar")
     }
 
     editableButton.disabled = true
     try {
-        await updateTask(task.docId, { text, link })
+        const data = { text, link }
+        if (gift) {
+            data.price = price
+            data.currency = currency
+        }
+        await updateTask(task.docId, data)
         task.text = text
         task.link = link
+        if (gift) {
+            task.price = price
+            task.currency = currency
+        }
         renderTasks()
         activityDialog.close()
     } catch (error) {
@@ -681,6 +1029,10 @@ editableInput.addEventListener("keydown", (e) => {
 })
 
 editableLinkInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) saveEdit()
+})
+
+editablePriceInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.isComposing) saveEdit()
 })
 
@@ -710,15 +1062,26 @@ function fillMoveDays(cardId, preferredDay) {
 
 function openMoveDialog(task) {
     movingTaskId = task.id
+    const sourceCard = cards.find((c) => c.id === task.cardId)
+    const sourceType = cardTypeOf(sourceCard)
+    const targetCards = cards.filter((card) => cardTypeOf(card) === sourceType)
+    const sourceDays = WEEK_ORDER.filter((d) => activeDaysOf(sourceCard).includes(d))
+
+    if (targetCards.length <= 1 && sourceDays.length === 0) {
+        showToast("No hay otro destino disponible")
+        return
+    }
+
+    moveDialogTitle.textContent = sourceType === CARD_TYPE_GIFT ? "Mover regalo" : "Mover tarea"
     moveCardSelect.replaceChildren()
-    cards.forEach((card) => {
+    targetCards.forEach((card) => {
         const option = document.createElement("option")
         option.value = card.id
         option.textContent = card.name
         moveCardSelect.appendChild(option)
     })
     moveCardSelect.value = task.cardId
-    moveCardField.classList.toggle("hidden", cards.length <= 1)
+    moveCardField.classList.toggle("hidden", targetCards.length <= 1)
     fillMoveDays(task.cardId, task.dayOfWeek ?? new Date().getDay())
     moveDialog.showModal()
 }
@@ -732,6 +1095,9 @@ moveSaveButton.addEventListener("click", async () => {
     const targetCard = cards.find((c) => c.id === moveCardSelect.value)
     moveDialog.close()
     if (!task || !targetCard) return
+
+    const sourceCard = cards.find((c) => c.id === task.cardId)
+    if (cardTypeOf(sourceCard) !== cardTypeOf(targetCard)) return
 
     const newDay = activeDaysOf(targetCard).length === 0 ? null : Number(moveDaySelect.value)
     if (task.cardId === targetCard.id && (task.dayOfWeek ?? null) === newDay) return
@@ -748,7 +1114,7 @@ moveSaveButton.addEventListener("click", async () => {
         task.cardId = previousCard
         task.dayOfWeek = previousDay
         renderTasks()
-        showToast("No se pudo mover la tarea")
+        showToast(isTaskGift(task) ? "No se pudo mover el regalo" : "No se pudo mover la tarea")
     }
 })
 
@@ -809,6 +1175,7 @@ function openTaskMenu(button, task) {
     closeTaskMenu()
     menuTask = task
     menuButton = button
+    taskMenu.setAttribute("aria-label", isTaskGift(task) ? "Opciones del regalo" : "Opciones de la tarea")
     taskMenu.classList.remove("hidden")
 
     const rect = button.getBoundingClientRect()
@@ -912,10 +1279,14 @@ function updateProgress() {
         return
     }
 
+    const gift = isGiftCard()
     const done = visible.filter((t) => t.completed).length
     const percent = Math.round((done / visible.length) * 100)
-    progressText.textContent = `${done} de ${visible.length} ${visible.length === 1 ? "hecha" : "hechas"}`
+    const noun = gift
+        ? (visible.length === 1 ? "comprado" : "comprados")
+        : (visible.length === 1 ? "hecha" : "hechas")
+    progressText.textContent = `${done} de ${visible.length} ${noun}`
     progressFill.style.width = `${percent}%`
     progressBar.setAttribute("aria-valuenow", String(percent))
-    progressBar.setAttribute("aria-valuetext", `${done} de ${visible.length} hechas`)
+    progressBar.setAttribute("aria-valuetext", `${done} de ${visible.length} ${gift ? "comprados" : "hechas"}`)
 }

@@ -164,6 +164,8 @@ dialog :focus-visible {
 }
 
 .main-card {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     min-height: 550px;
     border-radius: 15px;
@@ -173,6 +175,9 @@ dialog :focus-visible {
 }
 
 .card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     padding: 0 20px;
 }
 
@@ -270,6 +275,9 @@ dialog :focus-visible {
 
 .card-chip {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     height: 30px;
     padding: 0 14px;
     border: 1px solid var(--border);
@@ -279,6 +287,11 @@ dialog :focus-visible {
     font-size: 13px;
     cursor: pointer;
     transition: all 150ms ease-in-out;
+}
+
+.chip-icon {
+    font-size: 13px;
+    line-height: 1;
 }
 
 .card-chip:hover {
@@ -391,6 +404,31 @@ dialog :focus-visible {
     justify-content: center;
     gap: 15px;
     padding: 0 20px;
+}
+
+.add-gift-button {
+    display: block;
+    width: calc(100% - 40px);
+    height: 42px;
+    margin: 0 20px;
+    padding: 0 16px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 100ms ease-in-out;
+}
+
+.add-gift-button:hover {
+    background: var(--primary-hover);
+}
+
+.add-gift-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 input[type="text"] {
@@ -557,6 +595,57 @@ input[type="text"] {
 
 .activity-list li.has-link {
     padding-right: 76px;
+}
+
+.activity-list.gift-list {
+    padding-bottom: 16px;
+}
+
+.gift-price {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.gift-price.missing {
+    color: var(--text-muted);
+    font-style: italic;
+    font-weight: 500;
+}
+
+.activity-list li.completed .gift-price {
+    color: #555;
+    text-decoration: line-through;
+}
+
+.gift-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: auto 20px 24px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--soft);
+    color: var(--accent);
+}
+
+.gift-total-label {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.gift-total-value {
+    min-width: 0;
+    text-align: right;
+    font-size: 1.2rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
 }
 
 .check-button {
@@ -738,6 +827,32 @@ dialog::backdrop {
     margin-top: 10px;
 }
 
+.gift-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 10px 10px 0;
+}
+
+.gift-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--accent);
+}
+
+.gift-field > span {
+    font-weight: 600;
+}
+
+.gift-field input,
+.gift-field select {
+    flex: none;
+    width: 100%;
+    max-width: none;
+}
+
 .activity-button-form {
     display: flex;
     flex-direction: column;
@@ -748,6 +863,69 @@ dialog::backdrop {
 /* Card */
 .cardDialog {
     width: min(340px, 92vw);
+}
+
+.type-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    min-inline-size: 0;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.type-options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 150ms ease-in-out, color 150ms ease-in-out;
+}
+
+.type-options label:has(input:checked) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+.type-options label:has(input:checked) input {
+    accent-color: #ffffff;
+}
+
+.type-options input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--primary);
+}
+
+.card-currency-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 12px 10px 0;
+    font-size: 13px;
+    color: var(--accent);
+}
+
+.card-currency-field label {
+    font-weight: 600;
+}
+
+.card-currency-field select {
+    width: 100%;
+}
+
+.field-hint {
+    font-size: 12px;
+    color: var(--text-muted);
 }
 
 .day-checks-title {
@@ -793,6 +971,10 @@ dialog::backdrop {
     align-items: center;
     gap: 10px;
     padding: 20px 20px 10px;
+}
+
+.giftDialog .card-dialog-actions button {
+    width: 100%;
 }
 
 #card-delete-button {
