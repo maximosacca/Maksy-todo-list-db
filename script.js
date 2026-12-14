@@ -891,6 +891,23 @@ async function saveGift() {
     const name = giftNameInput.value.trim()
     if (name === "") return showFormError(giftError, "Ingresá un nombre válido")
 
+    // Si el precio todavía se está detectando, espera el resultado antes de
+    // validar para no mostrar un error prematuro.
+    if (giftPriceInput.value.trim() === "") {
+        const active = priceDetections.get(giftPriceDetector.key)
+        if (active?.promise) {
+            giftBusy = true
+            giftSaveButton.disabled = true
+            try {
+                await active.promise
+            } finally {
+                giftBusy = false
+                giftSaveButton.disabled = false
+            }
+            if (!giftDialog.open) return
+        }
+    }
+
     const price = parsePrice(giftPriceInput.value)
     if (price === null) return showFormError(giftError, "Ingresá un precio válido")
 
@@ -1086,11 +1103,26 @@ async function detectPrice(detector, { auto = false } = {}) {
     }
 }
 
-giftDetectPriceButton.addEventListener("click", () => detectPrice(giftPriceDetector))
-editableDetectPriceButton.addEventListener("click", () => detectPrice(editPriceDetector))
+function startPriceDetection(detector, options = {}) {
+    const promise = detectPrice(detector, options)
+    const state = priceDetections.get(detector.key)
+    if (state) state.promise = promise
+    return promise
+}
 
-// Al pegar un link y salir del campo, intenta autocompletar si el precio está vacío.
-giftLinkInput.addEventListener("change", () => detectPrice(giftPriceDetector, { auto: true }))
+giftDetectPriceButton.addEventListener("click", () => startPriceDetection(giftPriceDetector))
+editableDetectPriceButton.addEventListener("click", () => startPriceDetection(editPriceDetector))
+
+// Al pegar un link, intenta autocompletar si el precio está vacío.
+giftLinkInput.addEventListener("paste", () => {
+    if (giftPriceInput.value.trim() !== "") return
+    setTimeout(() => startPriceDetection(giftPriceDetector, { auto: true }), 0)
+})
+
+// Si el link cambia mientras se busca, descarta esa detección.
+giftLinkInput.addEventListener("input", () => {
+    if (priceDetections.has(giftPriceDetector.key)) cancelPriceDetection(giftPriceDetector)
+})
 
 giftDialog.addEventListener("close", () => cancelPriceDetection(giftPriceDetector))
 activityDialog.addEventListener("close", () => cancelPriceDetection(editPriceDetector))
